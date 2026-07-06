@@ -1,0 +1,386 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta
+      name="description"
+      content="Verify Stellar Soroban contract source from Contract ID, SEP-58 metadata, Git, tarball, upload, or IPFS."
+    />
+    <title>Stellar Source Verifier</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <header class="topbar">
+      <a class="brand" href="#" data-action="home" aria-label="Stellar Source Verifier home">
+        <span class="brand-mark">S</span>
+        <span>Stellar Source Verifier</span>
+      </a>
+      <nav class="topnav" aria-label="Main navigation">
+        <a href="#how-it-works">How it works</a>
+        <button class="link-button" type="button" data-action="show-api">API</button>
+        <a href="https://developers.stellar.org/docs/build/smart-contracts" target="_blank" rel="noreferrer">
+          Soroban Docs
+        </a>
+      </nav>
+    </header>
+
+    <main>
+      <section id="home-view" class="view">
+        <div class="hero">
+          <div class="eyebrow"><span></span> RFS-ready MVP</div>
+          <h1>Verify contract source.<br /><strong>Start with only Contract ID.</strong></h1>
+          <p>
+            Default mode reads the deployed Wasm from Stellar, checks SEP-58 metadata,
+            fetches the source, rebuilds it, then compares the rebuilt Wasm hash.
+            If your contract does not include SEP-58 yet, use one of the fallback source modes.
+          </p>
+        </div>
+
+        <div class="form-card">
+          <div class="card-heading">
+            <div>
+              <p class="section-label">New verification</p>
+              <h2>Check a deployed contract</h2>
+            </div>
+            <span class="network-badge"><i></i> Testnet default</span>
+          </div>
+
+          <div id="form-error" class="alert alert-error hidden" role="alert"></div>
+
+          <form id="verification-form">
+            <div class="advanced-grid compact-grid">
+              <div>
+                <label for="verification-mode">Verification mode <span>Required</span></label>
+                <select id="verification-mode" name="verification_mode">
+                  <option value="auto" selected>Contract ID only (SEP-58 auto)</option>
+                  <option value="github">GitHub shortcut</option>
+                  <option value="git">Public Git repo</option>
+                  <option value="tarball">Hosted tarball URL</option>
+                  <option value="upload">Upload tarball</option>
+                  <option value="ipfs">IPFS source</option>
+                </select>
+              </div>
+              <div>
+                <label for="network">Network <span>Required</span></label>
+                <select id="network" name="network">
+                  <option value="testnet" selected>Testnet</option>
+                  <option value="mainnet">Mainnet</option>
+                </select>
+              </div>
+            </div>
+
+            <label for="contract-id">Contract ID <span>Required</span></label>
+            <input
+              id="contract-id"
+              name="contract_id"
+              class="mono"
+              type="text"
+              autocomplete="off"
+              spellcheck="false"
+              placeholder="C..."
+              required
+            />
+            <p class="field-help">The deployed Soroban contract address.</p>
+
+            <div id="metadata-explainer" class="info-box">
+              <strong>SEP-58 metadata, explained simply</strong>
+              <p>
+                Think of metadata as a build instruction note stored inside the contract Wasm:
+                where the source is, which commit or tarball hash to use, and which build image
+                should rebuild it. If this note is complete, you only need Contract ID.
+              </p>
+            </div>
+
+            <div data-mode-field="github git">
+              <label for="source-repo">Source repository <span>Required for Git modes</span></label>
+              <input
+                id="source-repo"
+                name="source_repo"
+                type="url"
+                autocomplete="url"
+                spellcheck="false"
+                placeholder="https://github.com/owner/repo or https://gitlab.com/owner/repo.git"
+              />
+              <p class="field-help">
+                GitHub shortcut can leave commit blank. Generic Git requires a full commit SHA.
+              </p>
+            </div>
+
+            <div data-mode-field="tarball ipfs">
+              <label for="source-uri">Source URI or IPFS CID <span>Required</span></label>
+              <input
+                id="source-uri"
+                name="source_uri"
+                class="mono"
+                type="text"
+                autocomplete="off"
+                spellcheck="false"
+                placeholder="https://example.com/source.tar.gz or ipfs://CID"
+              />
+              <p class="field-help">For IPFS you may enter only the CID; the UI will add ipfs://.</p>
+            </div>
+
+            <div data-mode-field="tarball ipfs">
+              <label for="source-sha256">Source sha256 <span>Required</span></label>
+              <input
+                id="source-sha256"
+                name="source_sha256"
+                class="mono"
+                type="text"
+                autocomplete="off"
+                spellcheck="false"
+                placeholder="64 lowercase or uppercase hex characters"
+              />
+              <p class="field-help">This proves the downloaded tarball is exactly the source you intended.</p>
+            </div>
+
+            <div data-mode-field="upload">
+              <label for="source-file">Upload source tarball <span>Required</span></label>
+              <input id="source-file" name="file" type="file" accept=".tar.gz,.tgz,.tar,application/gzip" />
+              <p class="field-help">Backend stores it as rfs://sources/{sha256}, then verifies from that hash.</p>
+            </div>
+
+            <details id="advanced-options">
+              <summary>Advanced options</summary>
+              <div class="advanced-grid">
+                <div data-mode-field="github git">
+                  <label for="source-rev">Full commit SHA</label>
+                  <input
+                    id="source-rev"
+                    name="source_rev"
+                    class="mono"
+                    type="text"
+                    autocomplete="off"
+                    placeholder="40-character commit SHA"
+                  />
+                </div>
+                <div>
+                  <label for="source-path">Source directory</label>
+                  <input
+                    id="source-path"
+                    name="source_path"
+                    class="mono"
+                    type="text"
+                    autocomplete="off"
+                    placeholder="Example: contracts/hello-world"
+                  />
+                </div>
+                <div>
+                  <label for="wasm-output">Wasm output path</label>
+                  <input
+                    id="wasm-output"
+                    name="wasm_output"
+                    class="mono"
+                    type="text"
+                    autocomplete="off"
+                    placeholder="Example: target/wasm32v1-none/release/foo.wasm"
+                  />
+                </div>
+                <div>
+                  <label for="build-image">Build image override</label>
+                  <input
+                    id="build-image"
+                    name="build_image"
+                    class="mono"
+                    type="text"
+                    autocomplete="off"
+                    placeholder="Usually leave blank"
+                  />
+                </div>
+                <div>
+                  <label for="build-command">Build command override</label>
+                  <input
+                    id="build-command"
+                    name="build_command"
+                    class="mono"
+                    type="text"
+                    autocomplete="off"
+                    placeholder="Usually leave blank"
+                  />
+                </div>
+                <div>
+                  <label for="api-base">Backend API URL</label>
+                  <input
+                    id="api-base"
+                    name="api_base"
+                    class="mono"
+                    type="url"
+                    value="http://127.0.0.1:8080"
+                    required
+                  />
+                </div>
+                <div>
+                  <label for="api-key">Write API key</label>
+                  <input
+                    id="api-key"
+                    name="api_key"
+                    class="mono"
+                    type="password"
+                    autocomplete="off"
+                    placeholder="Only needed if backend requires x-api-key"
+                  />
+                </div>
+              </div>
+            </details>
+
+            <button id="submit-button" class="primary-button" type="submit">
+              <span>Verify contract</span>
+              <span aria-hidden="true">-&gt;</span>
+            </button>
+          </form>
+
+          <div class="sample-box">
+            <div>
+              <strong>Quick MVP test</strong>
+              <p>Use known Testnet data to test GitHub verified and mismatch flows.</p>
+            </div>
+            <div class="sample-actions">
+              <button class="secondary-button" type="button" data-sample="verified">
+                Fill Verified sample
+              </button>
+              <button class="secondary-button danger-outline" type="button" data-sample="mismatch">
+                Fill Mismatch sample
+              </button>
+              <button class="secondary-button" type="button" data-sample="failed">
+                Fill Failed sample
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <section id="how-it-works" class="how-section">
+          <p class="section-label">How it works</p>
+          <h2>One verification, six clear steps</h2>
+          <div class="how-grid">
+            <article><b>01</b><h3>Read contract</h3><p>Fetch contract Wasm hash and Wasm bytes from Stellar RPC.</p></article>
+            <article><b>02</b><h3>Read metadata</h3><p>Parse SEP-58 metadata from the on-chain Wasm custom section.</p></article>
+            <article><b>03</b><h3>Fetch source</h3><p>Use Git, HTTPS tarball, uploaded tarball, or IPFS.</p></article>
+            <article><b>04</b><h3>Rebuild</h3><p>Compile source inside a controlled Docker build image.</p></article>
+            <article><b>05</b><h3>Compare hashes</h3><p>Verified only means rebuilt Wasm hash equals on-chain Wasm hash.</p></article>
+            <article><b>06</b><h3>Expose API</h3><p>Explorer, wallet, or lab tools can query status and verifier disagreement.</p></article>
+          </div>
+        </section>
+      </section>
+
+      <section id="progress-view" class="view hidden">
+        <div class="status-shell">
+          <div class="status-heading">
+            <div class="spinner" aria-hidden="true"></div>
+            <div>
+              <p class="section-label">Verification in progress</p>
+              <h1>Checking contract source</h1>
+              <p id="progress-message">The worker is preparing your verification.</p>
+            </div>
+          </div>
+
+          <div class="progress-summary">
+            <div><span>Verification ID</span><code id="progress-id">-</code></div>
+            <div><span>Elapsed time</span><strong id="elapsed-time">00:00</strong></div>
+            <div><span>Status</span><strong id="progress-status">QUEUED</strong></div>
+          </div>
+
+          <ol id="progress-steps" class="progress-steps">
+            <li data-step="request"><i></i><div><strong>Request accepted</strong><span>Validate Contract ID and source data.</span></div></li>
+            <li data-step="chain"><i></i><div><strong>Resolve on-chain Wasm</strong><span>Read contract and Wasm hash from Stellar.</span></div></li>
+            <li data-step="metadata"><i></i><div><strong>Read SEP-58 metadata</strong><span>Use metadata when the contract contains it.</span></div></li>
+            <li data-step="source"><i></i><div><strong>Prepare source</strong><span>Fetch Git, tarball, upload, or IPFS source.</span></div></li>
+            <li data-step="build"><i></i><div><strong>Rebuild Wasm</strong><span>Compile in the configured Docker image.</span></div></li>
+            <li data-step="compare"><i></i><div><strong>Compare hashes</strong><span>Compare rebuilt Wasm with on-chain Wasm hash.</span></div></li>
+          </ol>
+
+          <div class="status-actions">
+            <button class="secondary-button" type="button" data-action="cancel">Cancel polling</button>
+          </div>
+        </div>
+      </section>
+
+      <section id="result-view" class="view hidden">
+        <div id="result-card" class="result-card">
+          <div class="result-hero">
+            <div id="result-icon" class="result-icon" aria-hidden="true">OK</div>
+            <div>
+              <div id="result-badge" class="result-badge">VERIFIED</div>
+              <h1 id="result-title">Contract verified</h1>
+              <p id="result-description">The rebuilt Wasm matches the deployed contract.</p>
+            </div>
+          </div>
+
+          <div id="result-error" class="alert hidden"></div>
+
+          <div class="result-grid">
+            <div class="data-panel">
+              <span>Contract ID</span>
+              <div class="copy-row"><code id="result-contract">-</code><button type="button" data-copy="result-contract">Copy</button></div>
+            </div>
+            <div class="data-panel">
+              <span>Source mode</span>
+              <div class="copy-row"><code id="result-mode">-</code><button type="button" data-copy="result-mode">Copy</button></div>
+            </div>
+            <div class="data-panel">
+              <span>Source commit</span>
+              <div class="copy-row"><code id="result-commit">-</code><button type="button" data-copy="result-commit">Copy</button></div>
+            </div>
+            <div class="data-panel">
+              <span>Image trust</span>
+              <div class="copy-row"><code id="result-trust">-</code><button type="button" data-copy="result-trust">Copy</button></div>
+            </div>
+            <div class="data-panel hash-panel">
+              <span>On-chain Wasm hash</span>
+              <div class="copy-row"><code id="onchain-hash">-</code><button type="button" data-copy="onchain-hash">Copy</button></div>
+            </div>
+            <div class="data-panel hash-panel">
+              <span>Rebuilt Wasm hash</span>
+              <div class="copy-row"><code id="rebuilt-hash">-</code><button type="button" data-copy="rebuilt-hash">Copy</button></div>
+            </div>
+          </div>
+
+          <details id="technical-details" class="technical-details">
+            <summary>Technical details and build log</summary>
+            <dl>
+              <div><dt>Source</dt><dd id="result-source">-</dd></div>
+              <div><dt>Build image</dt><dd id="result-image">-</dd></div>
+              <div><dt>Verifier results</dt><dd id="result-verifiers">-</dd></div>
+              <div><dt>Completed at</dt><dd id="result-time">-</dd></div>
+            </dl>
+            <pre id="result-log">No build log returned.</pre>
+          </details>
+
+          <div class="result-actions">
+            <button class="primary-button compact" type="button" data-action="home">Verify another contract</button>
+            <a id="stellar-expert-link" class="secondary-button as-link" href="#" target="_blank" rel="noreferrer">View on Stellar Expert</a>
+            <a id="source-link" class="secondary-button as-link" href="#" target="_blank" rel="noreferrer">Open source</a>
+          </div>
+        </div>
+      </section>
+
+      <dialog id="api-dialog">
+        <form method="dialog">
+          <button class="dialog-close" aria-label="Close">x</button>
+          <p class="section-label">API used by this UI</p>
+          <h2>Preferred verification endpoints</h2>
+          <pre><code>POST /v1/verifications/auto
+POST /v1/verifications
+POST /v1/source-artifacts
+GET  /v1/verifications/{id}
+GET  /v1/contracts/{network}/{contract_id}
+GET  /v1/wasm/{network}/{wasm_hash}</code></pre>
+          <p>Default mode calls <code>/v1/verifications/auto</code>. Manual fallback modes call <code>/v1/verifications</code>.</p>
+        </form>
+      </dialog>
+    </main>
+
+    <footer>
+      <span>Stellar Source Verifier MVP</span>
+      <span>RFS-ready demo: SEP-58 rebuild result and attestation are separate trust signals</span>
+    </footer>
+
+    <script src="./app.js" defer></script>
+  </body>
+</html>

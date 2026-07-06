@@ -1,0 +1,19 @@
+target/
+**/target/
+.local-test/
+source-artifacts/
+build-artifacts/
+.env
+.env.*
+!.env.example
+.git/
+.github/
+.idea/
+.vscode/
+reference document/
+.agents/
+.codex/
+*.log
+*.tmp
+*.png
+stitch_design/

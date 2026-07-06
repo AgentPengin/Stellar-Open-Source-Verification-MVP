@@ -1,0 +1,46 @@
+[workspace]
+members = [
+    "crates/api",
+    "crates/domain",
+]
+# The example Soroban contract is built inside the verification build image
+# (wasm32 target), not as part of the service workspace. Exclude it so a normal
+# `cargo check --workspace` on the host does not try to compile it.
+exclude = [
+    "examples/hello-soroban",
+]
+resolver = "2"
+
+[workspace.package]
+edition = "2021"
+license = "Apache-2.0"
+repository = "https://github.com/AgentPengin/Stellar-Open-Source-Verification-MVP"
+rust-version = "1.78"
+
+[workspace.dependencies]
+anyhow = "1"
+axum = { version = "0.8", features = ["multipart"] }
+base64 = "0.22"
+chrono = { version = "0.4", features = ["serde"] }
+dotenvy = "0.15"
+reqwest = { version = "0.12", default-features = false, features = ["json", "rustls-tls"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+sha2 = "0.10"
+sqlx = { package = "sqlx-core", version = "0.8", default-features = false, features = ["_rt-tokio", "_tls-rustls-ring-webpki", "chrono", "uuid", "json", "migrate"] }
+sqlx-macros = { version = "0.8", default-features = false, features = ["migrate"] }
+sqlx-postgres = { version = "0.8", default-features = false, features = ["chrono", "uuid", "json", "migrate"] }
+thiserror = "2"
+tokio = { version = "1", features = ["macros", "rt-multi-thread", "signal", "process", "time"] }
+tower-http = { version = "0.6", features = ["cors", "trace"] }
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter", "fmt"] }
+uuid = { version = "1", features = ["serde", "v4"] }
+async-trait = "0.1"
+tempfile = "3"
+tar = "0.4"
+flate2 = "1"
+url = "2"
+stellar-xdr = { version = "27", features = ["base64"] }
+stellar-strkey = "0.0.16"
+wasmparser = "0.252"

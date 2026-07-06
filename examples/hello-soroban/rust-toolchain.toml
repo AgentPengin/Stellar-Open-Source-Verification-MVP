@@ -1,0 +1,5 @@
+# Pin the exact Rust toolchain so the wasm output is reproducible across machines.
+# This must match the version baked into build-image.Dockerfile.
+[toolchain]
+channel = "1.88.0"
+targets = ["wasm32v1-none"]

@@ -1,0 +1,53 @@
+services:
+  api:
+    build: .
+    environment:
+      STELLAR_RFS_BIND_ADDR: 0.0.0.0:8080
+      STELLAR_RFS_DATABASE_URL: postgres://stellar_rfs:stellar_rfs@postgres:5432/stellar_rfs
+      STELLAR_RFS_REDIS_URL: redis://redis:6379/0
+      STELLAR_RFS_LOCAL_VERIFIER_ID: stellar-rfs-service
+      STELLAR_RFS_REQUIRE_TRUSTED_BUILD_IMAGE: "false"
+      STELLAR_RFS_DEFAULT_BUILD_IMAGE: docker.io/stellar/stellar-cli:26.1.0
+      STELLAR_RFS_DEFAULT_BUILD_COMMAND: stellar contract build --locked
+      STELLAR_RFS_SOROBAN_RPC_URL_TESTNET: https://soroban-testnet.stellar.org
+      STELLAR_RFS_BUILD_TIMEOUT_SECS: "900"
+      STELLAR_RFS_BUILD_CPUS: "2"
+      STELLAR_RFS_BUILD_MEMORY: 2g
+    ports:
+      - "8080:8080"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+
+  postgres:
+    image: postgres:16
+    environment:
+      POSTGRES_DB: stellar_rfs
+      POSTGRES_USER: stellar_rfs
+      POSTGRES_PASSWORD: stellar_rfs
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U stellar_rfs -d stellar_rfs"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  redis:
+    image: redis:7
+    ports:
+      - "6379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  postgres-data:

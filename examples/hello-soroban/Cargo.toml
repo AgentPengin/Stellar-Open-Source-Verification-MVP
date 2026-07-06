@@ -1,0 +1,27 @@
+[package]
+name = "hello-soroban"
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+# This is a standalone Soroban contract used for end-to-end verification tests.
+# It is intentionally NOT part of the main service workspace (see the root
+# Cargo.toml `exclude`). It is compiled to wasm inside the pinned build image so
+# the rebuilt wasm hash is reproducible and can be compared against the hash of
+# the same contract deployed on Stellar testnet.
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+soroban-sdk = "=22.0.0"
+
+[profile.release]
+opt-level = "z"
+overflow-checks = true
+debug = 0
+strip = "symbols"
+debug-assertions = false
+panic = "abort"
+codegen-units = 1
+lto = true

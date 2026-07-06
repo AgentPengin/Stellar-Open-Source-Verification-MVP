@@ -1,0 +1,42 @@
+# Rust build output
+/target/
+**/target/
+
+# Local runtime state and generated artifacts
+/.local-test/
+/source-artifacts/
+/build-artifacts/
+*.log
+*.tmp
+
+# Environment and secrets
+/.env
+/.env.*
+!/.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+
+# IDE/editor metadata
+/.idea/
+/.vscode/
+*.swp
+*.swo
+
+# OS noise
+.DS_Store
+Thumbs.db
+
+# Internal reference material used during development, not needed for public repo
+/reference document/
+/.agents/
+/.codex/
+
+# Stitch generated design exports. The production static UI lives in app/.
+stitch_design/stitch_stellar_source_verifier/*/screen.png
+stitch_design/stitch_stellar_source_verifier/*/code.html
+
+# Local database/object-store scratch data
+/postgres-data/
+/redis-data/
